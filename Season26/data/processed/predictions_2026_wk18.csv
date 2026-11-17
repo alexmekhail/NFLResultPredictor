@@ -1,0 +1,17 @@
+game_id,week,home_team,away_team,spread_home,spread_source,home_win_prob,predicted_winner,confidence,model,qb_assumed
+2026_18_NYJ_BUF,18,BUF,NYJ,-10.5,projected,0.8584371259853151,BUF,0.7168742519706301,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_MIA_NE,18,NE,MIA,-9.5,projected,0.8414049376033302,NE,0.6828098752066605,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_TEN_HOU,18,HOU,TEN,-12.0,projected,0.8212270399513838,HOU,0.6424540799027676,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_LV_KC,18,KC,LV,-9.5,projected,0.7939573431453395,KC,0.587914686290679,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_CLE_CIN,18,CIN,CLE,-9.0,projected,0.7836566193237765,CIN,0.567313238647553,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_SF_ARI,18,ARI,SF,7.0,projected,0.23292449164895299,SF,0.534151016702094,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_JAX_IND,18,IND,JAX,6.5,projected,0.3068825834633103,JAX,0.38623483307337936,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_DAL_WAS,18,WAS,DAL,3.0,projected,0.3773516270674019,DAL,0.24529674586519623,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_PIT_BAL,18,BAL,PIT,-2.0,projected,0.6002421871769681,BAL,0.20048437435393618,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_LAC_DEN,18,DEN,LAC,-5.5,projected,0.5969348067798922,DEN,0.19386961355978438,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_PHI_NYG,18,NYG,PHI,-1.0,projected,0.5867739391859943,NYG,0.1735478783719886,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_ATL_CAR,18,CAR,ATL,-2.5,projected,0.5784567617427879,CAR,0.15691352348557586,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_DET_GB,18,GB,DET,-0.0,projected,0.5784199677245271,GB,0.15683993544905417,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_CHI_MIN,18,MIN,CHI,-0.5,projected,0.46289038757499784,CHI,0.07421922485000432,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_SEA_LA,18,LA,SEA,-1.5,projected,0.5181236004483956,LA,0.03624720089679112,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_18_TB_NO,18,NO,TB,-0.5,projected,0.511923542819205,NO,0.023847085638410093,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
