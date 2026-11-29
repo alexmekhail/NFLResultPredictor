@@ -11,7 +11,7 @@ rebuilds every feature — Elo, rolling stats, win %, QB and injury history —
 from that slice alone, and the model trains only on those prior seasons.
 
 Data (cached under data/interim/, re-fetchable):
-  - schedules (scores, betting line, rest, location) via nfl_data_py
+  - schedules (scores, betting line, rest, location) from the nflverse release
   - nflverse team-game stats CSVs (turnovers, TDs, EPA, yards, sacks, penalties)
 """
 from itertools import combinations
@@ -70,13 +70,13 @@ ROLLING_STATS = [
 # ── data ──────────────────────────────────────────────────────────────────────
 
 def load_schedules(seasons, cache_dir) -> pd.DataFrame:
-    import nfl_data_py as nfl
+    from src.data import get_schedules
 
     seasons = sorted(int(s) for s in seasons)
     path = Path(cache_dir) / f"schedules_{seasons[0]}_{seasons[-1]}.csv"
     if path.exists():
         return pd.read_csv(path)
-    df = nfl.import_schedules(seasons)
+    df = get_schedules(seasons)
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
     return df

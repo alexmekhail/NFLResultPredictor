@@ -3,9 +3,14 @@ from pathlib import Path
 import pandas as pd
 from dotenv import load_dotenv
 from yaml import safe_load
-import nfl_data_py as nfl
 
 load_dotenv()
+
+# nfl_data_py.import_schedules reads http://www.habitatring.com/games.csv, which
+# started returning 404 in November 2026; read the nflverse release instead.
+SCHEDULES_URL = (
+    "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
+)
 
 # The season folder (Season26/) — resolved from this file's location, not the
 # process cwd, so scripts behave identically whether run from inside the season
@@ -37,12 +42,12 @@ def ensure_dirs(paths: dict):
 
 def get_season_schedule(season: int) -> pd.DataFrame:
     # Includes game_id, week, teams, scores, spreads, etc.
-    sched = nfl.import_schedules([season])
-    return sched
+    return get_schedules([season])
 
 def get_schedules(seasons) -> pd.DataFrame:
     seasons = [int(s) for s in seasons]
-    return nfl.import_schedules(seasons)
+    df = pd.read_csv(SCHEDULES_URL)
+    return df[df["season"].isin(seasons)]
 
 def save_csv(df: pd.DataFrame, path: str):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
