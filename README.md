@@ -45,8 +45,8 @@ this) the picks are graded automatically. Ties aren't graded.
 ## Weekly updates
 
 [`.github/workflows/weekly-update.yml`](.github/workflows/weekly-update.yml) runs
-every **Tuesday and Saturday at 16:00 UTC** (9 AM PDT / 8 AM PST; GitHub may start
-scheduled runs a few minutes late), and can be started by hand from
+every **Tuesday and Saturday at 11:17 UTC** (4:17 AM PDT / 3:17 AM PST; GitHub may start
+scheduled runs hours late), and can be started by hand from
 **Actions → Weekly update → Run workflow**. Each run:
 
 1. Runs `Season26/scripts/weekly_update.py`, which re-downloads
