@@ -27,9 +27,9 @@ jobs:
       run:
         shell: bash   # explicit bash = -eo pipefail, so a failing script isn't hidden by tee
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -41,7 +41,7 @@ jobs:
       # Past-season downloads never change; the in-progress season is
       # re-fetched by predict_lab.py every run regardless of the cache.
       - name: Restore download cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: Season26/data/interim/feature_lab
           key: feature-lab-${{ github.run_id }}
