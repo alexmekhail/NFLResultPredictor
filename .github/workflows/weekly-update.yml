@@ -2,13 +2,14 @@
 # commit straight to main so Vercel redeploys the dashboard.
 #
 # Runs Tuesday (results final after Monday Night Football) and Saturday
-# (late line / starting-QB news) at 16:00 UTC = 9 AM PDT / 8 AM PST.
-# GitHub may start scheduled runs a few minutes late.
+# (late line / starting-QB news) at 11:17 UTC = 4:17 AM PDT / 3:17 AM PST.
+# That is after nflverse's ~10:00 UTC stats refresh, and off the hour because
+# GitHub's scheduler is busiest then. It can still start runs hours late.
 name: Weekly update
 
 on:
   schedule:
-    - cron: "0 16 * * 2,6"
+    - cron: "17 11 * * 2,6"
   workflow_dispatch:
 
 permissions:
