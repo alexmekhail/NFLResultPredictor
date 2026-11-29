@@ -3,11 +3,11 @@ game_id,week,home_team,away_team,spread_home,spread_source,home_win_prob,predict
 2026_16_LAC_MIA,16,MIA,LAC,4.5,projected,0.2649867244870745,LAC,0.470026551025851,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_WAS_MIN,16,MIN,WAS,-5.0,projected,0.7158109269048556,MIN,0.4316218538097112,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_ARI_NO,16,NO,ARI,-3.5,projected,0.6918944683866107,NO,0.38378893677322146,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
-2026_16_CIN_IND,16,IND,CIN,5.5,projected,0.3089317762846529,CIN,0.3821364474306942,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_16_CIN_IND,16,IND,CIN,5.5,projected,0.30893177628465285,CIN,0.3821364474306943,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_NYG_DET,16,DET,NYG,-7.0,projected,0.6891711203312741,DET,0.3783422406625483,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_HOU_PHI,16,PHI,HOU,4.5,projected,0.333573058337255,HOU,0.33285388332549004,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_NE_NYJ,16,NYJ,NE,3.0,projected,0.3448274213853398,NE,0.31034515722932043,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
-2026_16_TEN_LV,16,LV,TEN,-4.5,projected,0.6242382447283904,LV,0.2484764894567808,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_16_TEN_LV,16,LV,TEN,-4.5,projected,0.6242382447283903,LV,0.24847648945678058,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_LA_SEA,16,SEA,LA,-2.0,projected,0.6188394231545682,SEA,0.23767884630913638,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_GB_CHI,16,CHI,GB,-3.0,projected,0.615275849854631,CHI,0.23055169970926204,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_16_BUF_DEN,16,DEN,BUF,0.5,projected,0.42667400703246006,BUF,0.1466519859350799,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True

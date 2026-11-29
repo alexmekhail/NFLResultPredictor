@@ -2,7 +2,7 @@ game_id,week,home_team,away_team,spread_home,spread_source,home_win_prob,predict
 2026_17_BUF_MIA,17,MIA,BUF,11.5,projected,0.12285440476486952,BUF,0.7542911904702609,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_17_WAS_JAX,17,JAX,WAS,-8.5,projected,0.7991140872655417,JAX,0.5982281745310833,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_17_PHI_SF,17,SF,PHI,-7.0,projected,0.7881346208580361,SF,0.5762692417160722,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
-2026_17_SEA_CAR,17,CAR,SEA,4.0,projected,0.31042835790684187,SEA,0.37914328418631627,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
+2026_17_SEA_CAR,17,CAR,SEA,4.0,projected,0.3104283579068419,SEA,0.37914328418631615,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_17_NYG_DAL,17,DAL,NYG,-6.0,projected,0.6889915983312481,DAL,0.37798319666249625,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_17_DET_CHI,17,CHI,DET,-2.0,projected,0.6626159489244997,CHI,0.3252318978489994,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
 2026_17_PIT_TEN,17,TEN,PIT,5.5,projected,0.3403931253589345,PIT,0.319213749282131,lab:spread+turnovers+qb_quality+qb_vs_team+qb_change,True
