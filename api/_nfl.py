@@ -11,8 +11,9 @@ automatically — no change to the committed prediction files.
 import glob
 import math
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -33,6 +34,7 @@ def latest_season_dir() -> Path:
 SEASON_DIR = latest_season_dir()
 PROCESSED_DIR = SEASON_DIR / "data" / "processed"
 RAW_DIR = SEASON_DIR / "data" / "raw"
+EASTERN = ZoneInfo("America/New_York")
 
 
 def _clean(value):
@@ -85,12 +87,7 @@ def load_schedule() -> pd.DataFrame:
 
 def today_eastern() -> date:
     """Today's date in US Eastern, the clock the NFL schedule runs on."""
-    try:
-        from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo("America/New_York")).date()
-    except Exception:
-        # No tz database available: EST is close enough for picking a week.
-        return datetime.now(timezone(timedelta(hours=-5))).date()
+    return datetime.now(EASTERN).date()
 
 
 def week_end_dates(schedule: pd.DataFrame) -> dict:
@@ -125,8 +122,14 @@ def _kickoff(row) -> str | None:
     day = _clean(row.get("gameday"))
     if not day:
         return None
-    t = _clean(row.get("gametime"))
-    return f"{day}T{t}" if t else str(day)
+    time = _clean(row.get("gametime"))
+    if not time:
+        return str(day)
+    try:
+        kickoff = datetime.fromisoformat(f"{day}T{time}")
+    except ValueError:
+        return str(day)
+    return kickoff.replace(tzinfo=EASTERN).isoformat(timespec="minutes")
 
 
 def grade_week(week: int, threshold: float = 0.5, schedule: pd.DataFrame | None = None) -> dict:
@@ -187,6 +190,7 @@ def grade_week(week: int, threshold: float = 0.5, schedule: pd.DataFrame | None 
             # "projected" = no line was posted yet; spread estimated from earlier weeks
             "spread_source": _clean(row.get("spread_source")) or "posted",
             "predicted_winner": row["predicted_winner"],
+            "generated_at_utc": _clean(row.get("generated_at_utc")),
             "home_win_prob": round(float(row["home_win_prob"]), 4),
             "predicted_win_prob": round(float(row["predicted_win_prob"]), 4),
             "confidence": round(float(row["confidence"]), 4),
@@ -254,7 +258,9 @@ def season_summary(threshold: float = 0.5, today: date | None = None) -> dict:
         if current is not None and w < current:
             previous = w
 
+    completed = schedule.dropna(subset=["home_score", "away_score"]) if not schedule.empty else schedule
     return {
+        "results_through": str(completed.gameday.max()) if not completed.empty else None,
         "season": season_year(),
         "weeks": weeks,
         "current_week": current,

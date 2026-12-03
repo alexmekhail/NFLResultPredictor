@@ -5,20 +5,34 @@ if __name__ == "__main__" and __package__ is None:
     __package__ = "src"
 
 import argparse
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+
+import numpy as np
 import joblib
 import pandas as pd
-from src.data import load_config, download_raw
+from src.data import get_season_schedule, load_config, save_csv
 from src.features import basic_game_features, project_spreads
+from src.schedule_validation import locked_weeks, validate_schedule
 
 def main(season: int, week: int, threshold: float | None = None):
     cfg = load_config()
     paths = cfg["paths"]
     prob_thresh = threshold if threshold is not None else float(cfg["output"].get("prob_threshold", 0.5))
 
-    raw = download_raw(season, paths)
+    raw = get_season_schedule(season)
+    validate_schedule(raw)
+    prior_path = Path(paths["raw"]) / f"schedule_{season}.csv"
+    now = datetime.now(timezone.utc)
+    locked = locked_weeks(raw, now)
+    if prior_path.exists():
+        locked |= locked_weeks(pd.read_csv(prior_path), now)
+    if week in locked:
+        raise ValueError(f"Week {week} is at or past kickoff, or its kickoff is unknown")
     # Weeks whose betting lines aren't out yet get a spread projected from the
     # lines posted in earlier weeks, then go through the same model.
-    schedule = project_spreads(raw["schedule"], before_week=week)
+    schedule = project_spreads(raw, before_week=week)
     feats = basic_game_features(schedule)
 
     # Filter to requested week
@@ -29,11 +43,19 @@ def main(season: int, week: int, threshold: float | None = None):
 
     # Predict home win probability
     X = upcoming[["spread_home", "is_home"]].values
-    model = joblib.load(f"{paths['artifacts']}/baseline_logreg.pkl")
+    model_path = Path(paths["artifacts"]) / "baseline_logreg.pkl"
+    model = joblib.load(model_path)
     proba = model.predict_proba(X)[:, 1]  # P(home wins)
+
+    if not np.isfinite(proba).all() or ((proba < 0) | (proba > 1)).any():
+        raise ValueError("Invalid model probabilities")
+    if len(upcoming) != int(raw.week.eq(week).sum()):
+        raise ValueError(f"Missing prediction features for week {week}")
 
     # Add preds + winner
     upcoming["home_win_prob"] = proba
+    upcoming["generated_at_utc"] = now.isoformat()
+    upcoming["model_sha256"] = sha256(model_path.read_bytes()).hexdigest()
     upcoming["pred_home_win"] = (upcoming["home_win_prob"] >= prob_thresh)
     upcoming["predicted_winner"] = upcoming.apply(
         lambda r: r["home_team"] if r["pred_home_win"] else r["away_team"], axis=1
@@ -46,7 +68,10 @@ def main(season: int, week: int, threshold: float | None = None):
     # Save & display
     out_path = f"{paths['processed']}/predictions_{season}_wk{week}.csv"
     cols = ["week", "home_team", "away_team", "spread_home", "spread_source", "home_win_prob", "predicted_winner", "confidence"]
-    upcoming.to_csv(out_path, index=False)
+    if week in locked_weeks(raw, datetime.now(timezone.utc)):
+        raise ValueError(f"Week {week} crossed kickoff during prediction")
+    save_csv(upcoming, out_path)
+    save_csv(raw, prior_path)
 
     # Pretty print
     view = upcoming[cols].copy()

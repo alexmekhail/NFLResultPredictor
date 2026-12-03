@@ -118,11 +118,11 @@ def team_games(schedule: pd.DataFrame, stats: pd.DataFrame) -> pd.DataFrame:
         rows.append(g)
     tg = pd.concat(rows, ignore_index=True)
 
-    tg = tg.merge(keep, on=["game_id", "team"], how="left")
+    tg = tg.merge(keep, on=["game_id", "team"], how="left", validate="one_to_one")
     opp = keep.rename(columns={"team": "opp", "giveaways": "opp_giveaways",
                                "tds": "opp_tds", "epa": "opp_epa", "yds": "opp_yds"})
     tg = tg.merge(opp[["game_id", "opp", "opp_giveaways", "opp_tds", "opp_epa", "opp_yds"]],
-                  on=["game_id", "opp"], how="left")
+                  on=["game_id", "opp"], how="left", validate="one_to_one")
 
     tg["win"] = np.where(tg["pf"] > tg["pa"], 1.0, np.where(tg["pf"] < tg["pa"], 0.0, 0.5))
     tg["takeaways"] = tg["opp_giveaways"]

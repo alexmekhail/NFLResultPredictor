@@ -27,7 +27,7 @@ def score_season(model, season: int, threshold: float) -> dict:
     (pred_home_win == home_win), which is what we compute here.
     """
     sched = get_schedules([season])
-    feats = basic_game_features(sched)
+    feats = basic_game_features(sched[sched.home_score.ne(sched.away_score)])
 
     # Only completed games have a real outcome to check against.
     feats = feats[feats["home_win"].notna()].copy()
@@ -74,8 +74,10 @@ def main(seasons, threshold: float, write_report: bool):
 
     lines = []
     lines.append(f"Model:     {model_path}")
+    lines.append("Legacy saved-artifact diagnostic. Training overlap is possible.")
+    lines.append("Use scripts/evaluate.py for chronological model comparison.")
     lines.append(f"Threshold: {threshold}")
-    lines.append(f"Accuracy = correct winner picks / completed games\n")
+    lines.append("Accuracy = correct winner picks / completed games\n")
     lines.append(
         df.assign(
             accuracy=df["accuracy"].map("{:.3f}".format),

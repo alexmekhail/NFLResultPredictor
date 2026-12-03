@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model performance · NFL Result Predictor</title>
+  <style>
+    body { background: #09090b; color: #f4f4f5; font: 16px/1.5 system-ui, sans-serif; margin: 0; }
+    main { max-width: 69rem; margin: auto; padding: 2rem 1rem; }
+    a { color: #86efac; }
+    p { color: #a1a1aa; max-width: 72ch; }
+    .scroll { overflow-x: auto; border: 1px solid #3f3f46; border-radius: .75rem; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { padding: .65rem 1rem; border-bottom: 1px solid #27272a; text-align: right; white-space: nowrap; }
+    th:first-child { text-align: left; }
+    select { background: #18181b; color: inherit; padding: .4rem; border-radius: .4rem; max-width: 100%; }
+    canvas { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
+    details { margin: 1rem 0 2rem; }
+  </style>
+  <script src="/performance.js" defer></script>
+</head>
+<body>
+<main>
+  <a href="/">← Weekly predictions</a>
+  <h1>Model performance</h1>
+  <p>Historical backtests use season-by-season refits and the same set of decisive games for every model. Market lines and historical starting quarterbacks come from retrospective snapshots.</p>
+  <p id="status" role="status">Loading historical results…</p>
+  <section id="results" hidden>
+    <h2>Historical backtest</h2>
+    <label for="season">Evaluation season</label>
+    <select id="season"><option value="">All evaluation seasons</option></select>
+    <div class="scroll" tabindex="0" role="region" aria-label="Model comparison" style="margin-top: 1rem">
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Games</th><th scope="col">Accuracy</th><th scope="col">ROC-AUC</th><th scope="col">Log loss ↓</th><th scope="col">Brier ↓</th><th scope="col">Calibration error ↓</th></tr></thead>
+        <tbody id="comparison"></tbody>
+      </table>
+    </div>
+    <p>Accuracy scores winner picks at a 50% cutoff. Log loss and Brier score assess the probabilities. The home, win-rate and spread-favorite rules issue deterministic picks.</p>
+    <h2>Probability calibration</h2>
+    <p>Points near the diagonal indicate that predicted home-win probabilities match observed frequencies for comparable games. The plot pools all evaluation seasons.</p>
+    <label for="model">Model</label>
+    <select id="model"></select>
+    <canvas width="520" height="355" id="reliability" aria-hidden="true"></canvas>
+    <details open>
+      <summary>Calibration bins and sample sizes</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Calibration values">
+        <table>
+          <thead><tr><th scope="col">Home probability bin</th><th scope="col">Games</th><th scope="col">Mean probability</th><th scope="col">Observed home wins</th></tr></thead>
+          <tbody id="bins"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <h2>Stored dashboard picks</h2>
+  <p id="archive" role="status">Loading dashboard record…</p>
+</main>
+</body>
+</html>

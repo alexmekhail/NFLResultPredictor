@@ -1,9 +1,6 @@
-import pandas as pd
 from pathlib import Path
 from dotenv import load_dotenv
-from yaml import safe_load
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import roc_auc_score, accuracy_score
@@ -23,7 +20,10 @@ def main():
     Path(paths["reports"]).mkdir(parents=True, exist_ok=True)
 
     raw = download_training_raw(train_seasons, paths)
-    feats = basic_game_features(raw["schedule"])
+    schedule = raw["schedule"]
+    decisive = schedule.home_score.notna() & schedule.away_score.notna() & schedule.home_score.ne(schedule.away_score)
+    schedule = schedule[decisive].sort_values(["gameday", "game_id"])
+    feats = basic_game_features(schedule).merge(schedule[["game_id", "gameday"]], on="game_id")
     # Only completed games carry a usable label.
     feats = feats[feats["home_win"].notna()].copy()
     if feats.empty:
@@ -32,12 +32,18 @@ def main():
             "Set train_seasons in config.yaml to a season that has been played."
         )
 
-    X = feats[["spread_home", "is_home"]].values
-    y = feats["home_win"].astype(int).values
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=cfg["model"]["test_size"], random_state=cfg["model"]["random_state"], stratify=y
-    )
+    test_size = cfg["model"]["test_size"]
+    split = int(len(feats) * (1 - test_size))
+    if not 0 < split < len(feats):
+        raise ValueError("Need more observations or a different chronological test fraction")
+    cutoff = feats.iloc[split].gameday
+    train = feats[feats.gameday.lt(cutoff)]
+    test = feats[feats.gameday.ge(cutoff)]
+    if train.home_win.nunique() < 2 or test.home_win.nunique() < 2:
+        raise ValueError("Chronological split needs both outcomes in training and evaluation")
+    columns = ["spread_home", "is_home"]
+    X_train, y_train = train[columns].values, train.home_win.astype(int).values
+    X_test, y_test = test[columns].values, test.home_win.astype(int).values
 
     pipe = Pipeline([
         ("scaler", StandardScaler(with_mean=False)),
@@ -51,6 +57,7 @@ def main():
     report = {
         "train_seasons": train_seasons,
         "predict_season": predict_season,
+        "test_start": cutoff,
         "n_train": int(len(y_train)),
         "accuracy": float(accuracy_score(y_test, y_pred)),
         "roc_auc": float(roc_auc_score(y_test, y_proba)),

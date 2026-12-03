@@ -7,7 +7,7 @@
   <meta name="description" content="Weekly NFL win probabilities and predicted winners from a logistic-regression model on the betting line, turnovers and quarterback form.">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { darkMode: 'class' };
+    if (window.tailwind) tailwind.config = { darkMode: 'class' };
   </script>
   <style>
     :root { color-scheme: dark; }
@@ -38,6 +38,7 @@
         <p class="text-zinc-400 text-sm mt-1">
           Predicted winners &amp; win probabilities · logistic regression on the betting line, turnovers &amp; QB form
         </p>
+        <a href="/performance.html" class="inline-block mt-2 text-sm text-green-400 underline">Model performance</a>
       </div>
       <div id="seasonRecord" class="shrink-0 rounded-xl border border-zinc-800 bg-zinc-900/70 px-4 py-2 text-sm">
         <span class="text-zinc-500">Season</span>
@@ -57,6 +58,7 @@
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
       <h2 id="weekTitle" class="text-lg font-semibold">Week —</h2>
       <p id="weekSub" class="text-sm text-zinc-400"></p>
+      <p id="weekGenerated" class="text-xs text-zinc-500 mt-1"></p>
     </div>
 
     <!-- Options -->
@@ -67,21 +69,21 @@
       </summary>
       <div class="px-4 pb-4 pt-1 flex flex-wrap gap-x-8 gap-y-4 items-end">
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1.5">
+          <label for="threshold" class="block text-xs font-medium text-zinc-400 mb-1.5">
             Pick threshold · <span id="thresholdLabel" class="text-green-400 font-mono">0.50</span>
           </label>
           <input type="range" id="threshold" min="0.40" max="0.60" step="0.01" value="0.50"
             class="w-44 accent-green-500 cursor-pointer">
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Sort by</label>
+          <label for="sortSelect" class="block text-xs font-medium text-zinc-400 mb-1.5">Sort by</label>
           <select id="sortSelect" class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
             <option value="confidence">Confidence</option>
             <option value="predicted_win_prob">Win probability</option>
             <option value="kickoff">Kickoff time</option>
           </select>
         </div>
-        <button id="downloadBtn"
+        <button id="downloadBtn" disabled
           class="rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-800 hover:bg-zinc-700 text-sm px-3 py-1.5 transition-colors">
           Download CSV
         </button>
@@ -89,12 +91,13 @@
     </details>
 
     <!-- Games grid -->
-    <div id="grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <p id="summaryError" class="hidden mb-3 text-sm text-amber-400" role="status"></p>
+    <div id="grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
       <p class="text-zinc-500 py-8 col-span-full">Loading…</p>
     </div>
 
     <footer class="mt-12 text-center text-xs text-zinc-600">
-      Data via <span class="text-zinc-500">nflverse</span>. Upcoming weeks are re-predicted every Tuesday and Saturday; a week’s picks are locked once its first game has been played.
+      Data via <span class="text-zinc-500">nflverse</span>. Upcoming weeks are re-predicted every Tuesday and Saturday; each week’s picks lock before its first scheduled kickoff.
     </footer>
   </div>
 
@@ -107,6 +110,8 @@
       threshold: 0.50,
       sort: 'confidence',
     };
+    let weekRequest = 0;
+    let summaryRequest = 0;
 
     const pct = v => (v == null ? '—' : (v * 100).toFixed(0) + '%');
     const pct1 = v => (v == null ? '—' : (v * 100).toFixed(1) + '%');
@@ -128,10 +133,11 @@
     }
     function fmtKick(iso, weekday) {
       if (!iso) return weekday || '';
-      const d = new Date(iso);
+      const dateOnly = iso.length === 10;
+      const d = new Date(dateOnly ? `${iso}T00:00:00` : iso);
       if (isNaN(d)) return weekday || iso;
-      return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-        + ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      const date = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      return dateOnly ? date : date + ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     }
 
     // ── data ──────────────────────────────────────────────────────────────────
@@ -142,10 +148,10 @@
       } catch { state.teams = {}; }
 
       try {
-        await loadSummary();
+        state.summary = await loadSummary(state.threshold);
       } catch {
-        document.getElementById('grid').innerHTML =
-          '<div class="col-span-full rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">Couldn’t load predictions. Try refreshing.</div>';
+        document.getElementById('grid').setAttribute('aria-busy', 'false');
+        renderGrid('Couldn’t load the season record. Try refreshing.');
         return;
       }
       state.week = state.summary.current_week ?? (state.summary.weeks.slice(-1)[0] ?? 1);
@@ -155,22 +161,36 @@
       await loadWeek(state.week);
     }
 
-    async function loadSummary() {
-      const res = await fetch(`/api/weeks?threshold=${state.threshold}`);
-      state.summary = await res.json();
+    async function loadSummary(threshold) {
+      const res = await fetch(`/api/weeks?threshold=${threshold}`);
+      if (!res.ok) throw new Error('Season record unavailable');
+      return res.json();
     }
 
     async function loadWeek(week) {
+      const request = ++weekRequest;
       state.week = week;
+      state.games = [];
+      state.weekRecord = null;
       renderPills();
-      document.getElementById('grid').innerHTML =
-        '<p class="text-zinc-500 py-8 col-span-full">Loading…</p>';
-      const res = await fetch(`/api/predictions?week=${week}&threshold=${state.threshold}`);
-      const data = await res.json();
-      state.games = data.predictions || [];
-      state.weekRecord = data.record || null;
       renderWeekHeader();
-      renderGrid();
+      const grid = document.getElementById('grid');
+      grid.setAttribute('aria-busy', 'true');
+      renderGrid('Loading…');
+      try {
+        const res = await fetch(`/api/predictions?week=${week}&threshold=${state.threshold}`);
+        if (!res.ok && res.status !== 404) throw new Error('Week unavailable');
+        const data = res.ok ? await res.json() : null;
+        if (request !== weekRequest) return;
+        state.games = data?.predictions ?? [];
+        state.weekRecord = data?.record ?? null;
+        renderWeekHeader();
+        renderGrid();
+      } catch {
+        if (request === weekRequest) renderGrid('Couldn’t load this week. Select it again to retry.');
+      } finally {
+        if (request === weekRequest) grid.setAttribute('aria-busy', 'false');
+      }
     }
 
     // ── rendering ─────────────────────────────────────────────────────────────
@@ -251,6 +271,10 @@
       const games = state.games;
       document.getElementById('weekTitle').textContent = `Week ${state.week}`;
       const sub = document.getElementById('weekSub');
+      const generated = games.map(g => g.generated_at_utc).filter(Boolean).sort().pop();
+      const stamp = document.getElementById('weekGenerated');
+      stamp.textContent = generated ? `Picks generated ${new Date(generated).toLocaleString()}`
+        : games.length ? 'Prediction timestamp unavailable' : '';
       const finals = games.filter(g => g.status === 'final').length;
       if (finals && rec) {
         sub.innerHTML = finals === games.length
@@ -258,7 +282,7 @@
           : `${finals}/${games.length} games final — <span class="text-zinc-200 font-medium">${rec.correct}/${rec.graded}</span> correct so far`;
       } else if (games.length) {
         const k = games.map(g => g.kickoff).filter(Boolean).sort()[0];
-        sub.textContent = k ? `Kicks off ${fmtKick(k)}` : `${games.length} games`;
+        sub.textContent = k ? `First game ${fmtKick(k)}` : `${games.length} games`;
       } else {
         sub.textContent = '';
       }
@@ -302,13 +326,16 @@
       } catch { return '#d4d4d8'; }
     }
 
-    function renderGrid() {
+    function renderGrid(message = 'No predictions for this week yet.') {
       const grid = document.getElementById('grid');
       const games = sortedGames();
+      document.getElementById('downloadBtn').disabled = !games.length;
       if (!games.length) {
-        grid.innerHTML = `<div class="col-span-full rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">
-          No predictions for this week yet — betting spreads aren't published this far out.
-        </div>`;
+        const notice = document.createElement('p');
+        notice.className = 'col-span-full rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400';
+        notice.setAttribute('role', 'status');
+        notice.textContent = message;
+        grid.replaceChildren(notice);
         return;
       }
 
@@ -316,6 +343,7 @@
         const isFinal = g.status === 'final';
         const pickColor = teamColor(g.predicted_winner);
         const probForPick = g.predicted_win_prob;
+        const homePercent = Math.round(g.home_win_prob * 100);
 
         // result badge
         let badge = '';
@@ -369,7 +397,7 @@
                 <div class="prob-fill h-full rounded-full" style="width:${(probForPick * 100).toFixed(1)}%;background:${pickColor}"></div>
               </div>
               <div class="mt-2 text-[11px] text-zinc-500 flex gap-3">
-                <span>Confidence ${pct(g.confidence)}</span>
+                <span>Away ${100 - homePercent}% · Home ${homePercent}%</span>
                 ${g.spread_home != null ? (g.spread_source === 'projected'
                   ? `<span title="No betting line posted yet — spread projected from earlier weeks' lines">Proj. spread ${spreadText(g)}</span>`
                   : `<span>Spread ${spreadText(g)}</span>`) : ''}
@@ -410,17 +438,33 @@
     // ── events ────────────────────────────────────────────────────────────────
 
     document.getElementById('threshold').addEventListener('input', function () {
-      state.threshold = parseFloat(this.value);
-      document.getElementById('thresholdLabel').textContent = state.threshold.toFixed(2);
+      document.getElementById('thresholdLabel').textContent = Number(this.value).toFixed(2);
     });
-    document.getElementById('threshold').addEventListener('change', async () => {
-      await loadSummary();
-      renderSeasonRecord(); renderLastWeekRecap();
-      await loadWeek(state.week);
+    document.getElementById('threshold').addEventListener('change', async function () {
+      if (!state.summary) return;
+      const threshold = Number(this.value);
+      const request = ++summaryRequest;
+      const error = document.getElementById('summaryError');
+      error.classList.add('hidden');
+      try {
+        const summary = await loadSummary(threshold);
+        if (request !== summaryRequest) return;
+        state.summary = summary;
+        state.threshold = threshold;
+        renderSeasonRecord();
+        renderLastWeekRecap();
+        await loadWeek(state.week);
+      } catch {
+        if (request !== summaryRequest) return;
+        this.value = state.threshold;
+        document.getElementById('thresholdLabel').textContent = state.threshold.toFixed(2);
+        error.textContent = 'Couldn’t apply that threshold. Try again.';
+        error.classList.remove('hidden');
+      }
     });
     document.getElementById('sortSelect').addEventListener('change', function () {
       state.sort = this.value;
-      renderGrid();
+      if (state.games.length) renderGrid();
     });
     document.getElementById('downloadBtn').addEventListener('click', downloadCsv);
 

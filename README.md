@@ -9,38 +9,65 @@ Live at **[nfl-result-predictor.vercel.app](https://nfl-result-predictor.vercel.
 
 ## What it does
 
-- Fetches schedules, scores, betting lines and team / player / injury data from
-  [nflverse](https://github.com/nflverse) (via `nfl_data_py` and nflverse's CSV releases)
-- Builds pre-game features — turnovers, EPA, Elo, starting-QB form, injuries and more —
-  using only games played before each kickoff
-- Backtests every combination of feature groups against past seasons to see
-  what actually predicts winners (the **feature lab**)
-- Predicts upcoming weeks with the best combination found (a logistic regression)
-- Grades every pick against the real result and serves it all on a web dashboard
-  deployed on Vercel, refreshed twice a week by GitHub Actions
+The dashboard predicts winners and displays home and away probabilities. Python,
+pandas and scikit-learn generate picks from nflverse schedules and team/player
+statistics. GitHub Actions refreshes the CSVs. A static HTML and JavaScript
+dashboard on Vercel reads those files through Python API endpoints.
 
----
+```mermaid
+flowchart LR
+    NFL[nflverse schedules and stats] --> Weekly[Weekly update]
+    Weekly --> Stage[Validate inputs, train and stage picks]
+    Stage --> Guard[Check kickoff and publish CSVs]
+    Guard --> API[Python API grades archived picks]
+    API --> UI[Weekly dashboard]
+    NFL --> Snapshot[Historical snapshot]
+    Snapshot --> Eval[Walk-forward evaluation]
+    Eval --> Report[Model performance page and experiment records]
+```
+
+The [evaluation report](docs/model-evaluation.md) compares 18 methods over
+1,136 decisive games in 2022–2025. Spread-only logistic regression had the
+lowest log loss (0.6058). The dashboard recipe replay had the highest winner
+accuracy (68.1%) and higher log loss (0.6117). The comparison is retrospective.
+The [model card](docs/model-card.md) documents the live recipe and its limits.
 
 ## Web App
 
-The dashboard is deployed at **https://nfl-result-predictor.vercel.app**
+The [weekly dashboard](https://nfl-result-predictor.vercel.app/) opens to the
+current NFL week and lets you browse past and upcoming games.
 
-Features:
-- Lands on the **current NFL week** by date. A week runs Tuesday through Monday
-  Night Football (US Eastern), so Tuesday switches to the next week. The current
-  week is labelled **now**.
-- Week pills show each finished week's **correct-pick %** (hover for correct/graded)
-- Matchup cards with team logos, full names, predicted winner, win-probability bar;
-  spreads that were projected rather than posted are labelled **Proj. spread**
-- **Last week's results**: final scores with each pick graded ✓ / ✗
-- Season-to-date and per-week record (correct picks / graded games)
-- Options panel: adjustable pick threshold (0.40–0.60), sort, CSV download
+- Matchup cards show each team's win probability, the selected pick, and kickoff
+  in your browser's timezone. Projected lines are labeled **Proj. spread**.
+- Finished games show final scores and pick results. The season header and week
+  tabs show correct picks out of graded games. Ties are excluded from grading.
+- **Options** lets you adjust the home-pick threshold from 0.40 to 0.60, sort
+  matchups, and export the selected week's picks as a CSV. The threshold updates
+  the displayed picks and records using the original model probabilities.
+- [Model Performance](https://nfl-result-predictor.vercel.app/performance.html)
+  compares 18 methods across 1,136 games from 2022–2025. Use the season filter
+  for the comparison table and the model selector for the pooled calibration plot.
+  The page also reports the stored 2026 pick record separately.
 
-Results are joined from the schedule by `game_id`, so once a week's games are
-played and the schedule is refreshed (the [weekly update](#weekly-updates) does
-this) the picks are graded automatically. Ties aren't graded.
+The API joins predictions to schedule results by `game_id`. When a week has a
+generation timestamp, the dashboard shows it. Older files may lack that field.
 
 ---
+
+## Reproduce the evaluation
+
+Use the pinned [Season26 dependencies](Season26/requirements.txt). The
+[evaluation report](docs/model-evaluation.md) gives the snapshot and command,
+and the [data pipeline guide](docs/data-pipeline.md) covers weekly publication
+and monitoring.
+
+```bash
+PYTHONPATH=Season26 python -m unittest discover -s Season26/tests -v
+python devserver.py
+```
+
+Open [the local dashboard](http://localhost:8000) and its
+[Model Performance page](http://localhost:8000/performance.html).
 
 ## Weekly updates
 
@@ -51,9 +78,10 @@ scheduled runs hours late), and can be started by hand from
 
 1. Runs `Season26/scripts/weekly_update.py`, which re-downloads
    `schedule_2026.csv` (so finished games get graded) and re-predicts the current
-   week plus the next 7 weeks with `predict_lab.py`, **skipping any week where a
-   game has already been played**. A week's picks are therefore locked once its
-   first game is final, and graded exactly as they were made.
+   week plus the next 7 weeks with `predict_lab.py`. The updater stages files,
+   validates schedule coverage, and locks weeks before their first scheduled
+   kickoff. A final score or missing kickoff time also locks a week. Newly
+   generated picks record a UTC timestamp and model hash.
 2. Fails without committing if any file other than the schedule, the prediction
    CSVs and `lab_model.*` changed, or if predictions changed for a week already in
    progress.
@@ -61,8 +89,9 @@ scheduled runs hours late), and can be started by hand from
    triggers a Vercel deploy. The run summary shows last week's record and the
    season record.
 
-Tuesday's run picks up Monday night's result; Saturday's picks up late line moves
-and newly announced starting quarterbacks.
+Tuesday's run normally captures Monday's results. Saturday refreshes results
+and any future week that is still open. Many current weeks are already locked
+by Saturday. Future-week lines and starters can be projected or assumed.
 
 ---
 
@@ -90,11 +119,11 @@ haven't started, weeks 1–5 keep their baseline picks.
 | Algorithm | Logistic regression (`class_weight=balanced`), StandardScaler |
 | Features | `spread_home` (betting spread, home perspective) and `is_home` |
 | Training data | 2025 season, completed games (228 train / 57 test) |
-| Held-out test accuracy / ROC-AUC | 66.7% / 0.717 ([`baseline_metrics.txt`](Season26/models/reports/baseline_metrics.txt)) |
+| Legacy random-split accuracy / ROC-AUC | 66.7% / 0.717 ([`baseline_metrics.txt`](Season26/models/reports/baseline_metrics.txt)) |
 
 `is_home` is a constant 1 (every row is framed from the home side), so it carries
-no signal: the model is a calibrated function of the betting line, and its pick is
-always the favorite.
+no signal. The probabilities are a fitted function of the spread. The legacy
+artifact predates the chronological split in the current training script.
 
 ### Lab model (week 6 onward)
 
@@ -153,11 +182,13 @@ sacks, penalties, win_pct, elo and rest. The extras add qb_change, qb_experience
 qb_quality, qb_vs_team, injuries_count and injuries_snap. The extras run starts
 in 2016 because snap counts (used to weight injuries) begin in 2013.
 
-**No lookahead.** The split is by time. Each test season is predicted by a model
-trained on the 3 seasons before it, with features rebuilt from that 4-season
-slice under the lookback rule above. Combinations are ranked on the validation
-seasons only. The holdout seasons are never used to choose anything, so the
-holdout number is the honest estimate.
+Each test season is predicted by a model trained on the three seasons before
+it. The sweep ranks combinations on its validation years. The reported
+2020–2025 results were also consulted when interpreting candidate recipes.
+Historical starter, injury and market records lack the timestamps needed
+to reproduce their availability at the dashboard's forecast cutoff. Treat
+these tables as exploratory and use the newer chronological benchmark for
+comparable probability metrics.
 
 ### Results (holdout 2020–2025, 1,688 games)
 
@@ -220,47 +251,26 @@ from the committed predictions and the latest schedule. See the header and week
 pills on the [live site](https://nfl-result-predictor.vercel.app), or
 `GET /api/weeks` → `records`. It isn't copied here because it changes every week.
 
-### Baseline backtest
+### Historical evaluation
 
-Running the baseline model over full past seasons and checking each pick against
-the game that was actually played (`Season26/scripts/backtest.py`, which scores
-only the baseline model):
+The [evaluation report](docs/model-evaluation.md) is the source for the current
+walk-forward benchmark. Spread-only logistic regression had the lowest log loss
+(0.6058), and the dashboard recipe replay had the highest accuracy (68.1%).
+The interval for spread-only logistic regression versus the moneyline
+benchmark crossed zero. The 2022–2025 results are retrospective because those
+seasons were already examined in earlier feature research.
 
-| Season | Games | Winner accuracy | ROC-AUC | "Always pick home" | "Pick the favorite" |
-|--------|-------|-----------------|---------|--------------------|---------------------|
-| 2023 (out-of-sample) | 285 | **67.4%** | 0.693 | 56.5% | 67.4% |
-| 2024 (out-of-sample) | 285 | **70.5%** | 0.756 | 54.7% | 70.5% |
-| 2025 (in training set) | 285 | 66.0% | 0.722 | 53.3% | 66.0% |
-| **Pooled 2023–2025** | 855 | **68.0%** (581/855) | 0.725 | 54.9% | 68.0% |
-
-Its accuracy matches "just pick the Vegas favorite" to three decimals every
-season: the spread is its only informative feature. It does clearly beat always
-picking the home team (~55%). The lab model's backtest is the feature search above.
+The legacy saved-artifact report includes games from the baseline model's
+training season. Use it as a diagnostic. The new benchmark fits each fold on
+earlier seasons and excludes ties.
 
 ### How accuracy is calculated
 
-For each completed game the model outputs `P(home team wins)`. The **predicted
-winner** is the home team when that probability is `>= 0.5` (the
-`--threshold`), otherwise the away team. A pick is **correct** when the
-predicted winner is the team that actually won (equivalently,
-`pred_home_win == home_win`, since the label is framed from the home side).
-
-```
-accuracy = correct winner picks / completed games
-```
-
-Only games with a final score are counted (unplayed games have no outcome to
-check). In `backtest.py`, `home_win` is `home_score > away_score`; the dashboard
-and the feature search leave ties out entirely. `roc_auc` is scikit-learn's
-ROC-AUC of the raw `P(home win)` against the actual `home_win` outcome — it
-rewards the model for ranking games by confidence, not just for the 0.5 cutoff.
-
-- `always_pick_home` — accuracy if you predicted the home team every game.
-- `pick_favorite` — accuracy of taking whichever team the spread favors
-  (games with a pick'em line of 0 excluded).
-
-Out-of-sample = seasons the model was **not** trained on; those numbers are the
-honest estimate of future accuracy.
+A pick is correct when it matches the winner in the schedule. The dashboard
+picks the home team when its predicted probability meets the selected threshold
+(0.50 by default). Accuracy divides correct picks by graded picks. ROC-AUC
+measures how well the probabilities rank home wins above away wins. Log loss
+and Brier score assess the probabilities themselves.
 
 ---
 
@@ -269,13 +279,17 @@ honest estimate of future accuracy.
 ```
 NFLResultPredictor/
 ├── .github/workflows/
+│   ├── tests.yml               # Python tests and dashboard browser checks
 │   └── weekly-update.yml       # Tue + Sat: grade results, re-predict, commit to main
 ├── api/                        # Vercel serverless functions (auto-detect highest SeasonNN/)
 │   ├── _nfl.py                 # shared: load CSVs, join results, grade picks, current week
 │   ├── predictions.py          # GET /api/predictions?week=X&threshold=Y -> games + grading
 │   └── weeks.py                # GET /api/weeks -> weeks, current/previous week, records
 ├── public/
-│   ├── index.html              # Web dashboard frontend
+│   ├── index.html              # Weekly predictions dashboard
+│   ├── performance.html        # Model comparison and calibration
+│   ├── performance.js          # Benchmark filters and rendering
+│   ├── performance.json        # Published retrospective benchmark metrics
 │   ├── teams.json              # team names / colors / divisions
 │   └── logos/                  # 32 team logo PNGs (built, committed)
 ├── Season26/                   # Current season (mirror this folder each year)
@@ -288,6 +302,8 @@ NFLResultPredictor/
 │   │   ├── artifacts/          # baseline_logreg.pkl, lab_model.pkl + lab_model.json
 │   │   └── reports/            # baseline_metrics.txt, backtest.txt, feature_search*.md/.csv
 │   ├── scripts/
+│   │   ├── evaluate.py         # Walk-forward model comparison
+│   │   ├── monitor.py          # Stored-pick metrics and feature shifts
 │   │   ├── weekly_update.py    # Refresh schedule + re-predict unstarted weeks (lab model)
 │   │   ├── predict_lab.py      # Train the lab model, predict given weeks
 │   │   ├── feature_search.py   # Backtest feature combinations (--extras for QB/injury)
@@ -314,7 +330,7 @@ NFLResultPredictor/
 
 ### Prerequisites
 - Python 3.11+
-- Node.js 18+ (for Vercel CLI)
+- Node.js 22 for the browser checks
 
 ### Setup
 
@@ -415,25 +431,28 @@ else → `public/`) so you can test the dashboard without the Vercel CLI.
 
 ---
 
-## Deploy
+### Test the dashboard
+
+GitHub Actions runs Python tests and a Playwright browser check against the
+local server. To run the same checks locally, install the Season26 dependencies
+and start `python devserver.py`. In another terminal, run:
 
 ```bash
-npm i -g vercel
-vercel --prod
+PYTHONPATH=Season26 python -m unittest discover -s Season26/tests -v
+npm install --prefix /tmp/nfl-browser --no-package-lock playwright@1.57.0
+/tmp/nfl-browser/node_modules/.bin/playwright install chromium
+NODE_PATH=/tmp/nfl-browser/node_modules node tests/dashboard-smoke.cjs http://127.0.0.1:8000
 ```
 
-The `api/` directory contains Python serverless functions; `public/` serves the
-static frontend. Pushes to `main` (including the weekly update's commits) deploy
-automatically through Vercel's GitHub integration.
+## Deploy
 
----
+The GitHub integration deploys pushes to `main`, including the weekly update
+commits. Vercel serves the static assets in `public/` and runs the Python
+handlers in `api/`. For deployment status, check the Vercel result on the GitHub
+commit and then load the live dashboard and Model Performance page.
 
 ## Roadmap
 
-- Beat the betting line, not just match it: nothing tested so far does (see
-  [Feature search](#feature-search))
-- Weather data (wind, temperature, precipitation)
-- Advanced models (XGBoost / LightGBM ensembles) that can capture feature interactions
-- Probability calibration (reliability curves for the lab model's win percentages)
-- Injury information that exists before a week's report (e.g. long-term injured
-  reserve) so injuries can be used for future weeks
+- Archive timestamped market lines and starter information at the weekly forecast cutoff.
+- Compare the simpler spread model with the dashboard recipe on a reserved prospective season.
+- Verify any weather or injury inputs were available before publication and measure their incremental value.
