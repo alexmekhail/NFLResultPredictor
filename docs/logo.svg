@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NFL Result Predictor logo">
+  <defs>
+    <clipPath id="ball">
+      <path transform="rotate(-30 32 32)" d="M9 32C16 18 48 18 55 32C48 46 16 46 9 32Z"/>
+    </clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#09090b"/>
+  <!-- rising bar chart, kept inside the football -->
+  <g clip-path="url(#ball)">
+    <rect x="21" y="35" width="6" height="7" rx="1.5" fill="#22c55e" fill-opacity="0.45"/>
+    <rect x="29" y="30" width="6" height="12" rx="1.5" fill="#22c55e" fill-opacity="0.7"/>
+    <rect x="37" y="24" width="6" height="18" rx="1.5" fill="#22c55e"/>
+  </g>
+  <!-- football outline on top -->
+  <path transform="rotate(-30 32 32)" d="M9 32C16 18 48 18 55 32C48 46 16 46 9 32Z" fill="none" stroke="#e4e4e7" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>

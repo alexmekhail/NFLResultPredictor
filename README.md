@@ -1,9 +1,14 @@
+<img src="docs/logo.svg" width="72" alt="NFL Result Predictor logo">
+
 # NFL Result Predictor
 
-![Project Screenshot](NFLResultPredictor.png)
+A machine learning system for predicting NFL game outcomes, built for the **2026 season**.
+In a retrospective walk-forward benchmark of 18 methods over 1,136 games (2022–2025),
+the dashboard's model recipe picked winners at **68.1%** accuracy.
 
-A machine learning system for predicting NFL game outcomes, built for the **2026 season**.  
-Live at **[nfl-result-predictor.vercel.app](https://nfl-result-predictor.vercel.app)**
+[Open the live dashboard](https://nfl-result-predictor.vercel.app) · [Model performance](https://nfl-result-predictor.vercel.app/performance.html)
+
+![Project Screenshot](NFLResultPredictor.png)
 
 ---
 
