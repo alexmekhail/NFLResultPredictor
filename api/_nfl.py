@@ -51,10 +51,13 @@ def _clean(value):
     return value
 
 
-def week_files() -> dict:
+def week_files(season: int | None = None) -> dict:
     """{week_number: csv_path} for every committed predictions file."""
     out = {}
-    for f in glob.glob(str(PROCESSED_DIR / "predictions_*_wk*.csv")):
+    directory = (REPO_ROOT / f"Season{season % 100:02d}" / "data" / "processed"
+                 if season is not None else PROCESSED_DIR)
+    year = season if season is not None else "*"
+    for f in glob.glob(str(directory / f"predictions_{year}_wk*.csv")):
         m = re.search(r"_wk(\d+)\.csv$", f)
         if m:
             out[int(m.group(1))] = f
@@ -69,8 +72,17 @@ def season_year() -> int | None:
     return None
 
 
-def load_schedule() -> pd.DataFrame:
+def archived_seasons() -> list[int]:
+    years = {int(match[1]) for path in REPO_ROOT.glob("Season*/data/processed/predictions_*_wk*.csv")
+             if (match := re.fullmatch(r"predictions_(\d{4})_wk\d+\.csv", path.name))}
+    return [year for year in sorted(years, reverse=True) if week_files(year)]
+
+
+def load_schedule(season: int | None = None) -> pd.DataFrame:
     """The season schedule CSV (data/raw/schedule_<year>.csv), or empty frame."""
+    if season is not None:
+        path = REPO_ROOT / f"Season{season % 100:02d}" / "data" / "raw" / f"schedule_{season}.csv"
+        return pd.read_csv(path) if path.exists() else pd.DataFrame()
     year = season_year()
     candidates = []
     if year:
@@ -132,10 +144,11 @@ def _kickoff(row) -> str | None:
     return kickoff.replace(tzinfo=EASTERN).isoformat(timespec="minutes")
 
 
-def grade_week(week: int, threshold: float = 0.5, schedule: pd.DataFrame | None = None) -> dict:
+def grade_week(week: int, threshold: float = 0.5, schedule: pd.DataFrame | None = None,
+               *, season: int | None = None) -> dict:
     """Return {week, games:[...], record:{...}} for one week, with actual
     results and per-pick correctness joined in where games are final."""
-    files = week_files()
+    files = week_files(season)
     if week not in files:
         return {"week": week, "games": [], "record": _empty_record()}
 
@@ -158,7 +171,7 @@ def grade_week(week: int, threshold: float = 0.5, schedule: pd.DataFrame | None 
     df["confidence"] = (df["home_win_prob"] - 0.5).abs() * 2
 
     if schedule is None:
-        schedule = load_schedule()
+        schedule = load_schedule(season)
     sched_by_id = {}
     if not schedule.empty and "game_id" in schedule.columns:
         sched_by_id = {r["game_id"]: r for _, r in schedule.iterrows()}
@@ -220,10 +233,11 @@ def _record(graded: int, correct: int) -> dict:
     }
 
 
-def season_summary(threshold: float = 0.5, today: date | None = None) -> dict:
+def season_summary(threshold: float = 0.5, today: date | None = None,
+                   *, season: int | None = None) -> dict:
     """weeks list, which week to land on, previous week, and records."""
-    files = week_files()
-    schedule = load_schedule()
+    files = week_files(season)
+    schedule = load_schedule(season)
     by_date = current_week_by_date(schedule, today)
     # Show the current week even before its predictions are committed, so the
     # dashboard still lands on (and labels) the real week.
@@ -233,7 +247,7 @@ def season_summary(threshold: float = 0.5, today: date | None = None) -> dict:
     overall_graded = overall_correct = 0
     current = None
     for w in weeks:
-        gw = grade_week(w, threshold, schedule)
+        gw = grade_week(w, threshold, schedule, season=season)
         n_final = sum(1 for g in gw["games"] if g["status"] == "final")
         by_week[str(w)] = {
             "games": len(gw["games"]),
@@ -261,7 +275,7 @@ def season_summary(threshold: float = 0.5, today: date | None = None) -> dict:
     completed = schedule.dropna(subset=["home_score", "away_score"]) if not schedule.empty else schedule
     return {
         "results_through": str(completed.gameday.max()) if not completed.empty else None,
-        "season": season_year(),
+        "season": season if season is not None else season_year(),
         "weeks": weeks,
         "current_week": current,
         "previous_week": previous,

@@ -40,7 +40,8 @@
         <p class="text-zinc-400 text-sm mt-1">
           Predicted winners &amp; win probabilities · logistic regression on the betting line, turnovers &amp; QB form
         </p>
-        <a href="/performance.html" class="inline-block mt-2 text-sm text-green-400 underline">Model performance</a>
+        <p id="archiveLabel" class="text-sm text-zinc-200 mt-2"></p>
+        <a href="/performance.html" class="inline-block mt-2 text-sm text-green-400 underline">Model Lab</a>
       </div>
       <div id="seasonRecord" class="shrink-0 rounded-xl border border-zinc-800 bg-zinc-900/70 px-4 py-2 text-sm">
         <span class="text-zinc-500">Season</span>
@@ -112,6 +113,8 @@
       threshold: 0.50,
       sort: 'confidence',
     };
+    const requestedSeason = new URLSearchParams(location.search).get('season');
+    const seasonQuery = requestedSeason ? `&season=${encodeURIComponent(requestedSeason)}` : '';
     let weekRequest = 0;
     let summaryRequest = 0;
 
@@ -156,6 +159,10 @@
         renderGrid('Couldn’t load the season record. Try refreshing.');
         return;
       }
+      if (requestedSeason) {
+        document.title = `${state.summary.season} archive · NFL Result Predictor`;
+        document.getElementById('archiveLabel').textContent = `${state.summary.season} official prediction archive`;
+      }
       state.week = state.summary.current_week ?? (state.summary.weeks.slice(-1)[0] ?? 1);
       renderSeasonRecord();
       renderLastWeekRecap();
@@ -164,7 +171,7 @@
     }
 
     async function loadSummary(threshold) {
-      const res = await fetch(`/api/weeks?threshold=${threshold}`);
+      const res = await fetch(`/api/weeks?threshold=${threshold}${seasonQuery}`);
       if (!res.ok) throw new Error('Season record unavailable');
       return res.json();
     }
@@ -180,7 +187,7 @@
       grid.setAttribute('aria-busy', 'true');
       renderGrid('Loading…');
       try {
-        const res = await fetch(`/api/predictions?week=${week}&threshold=${state.threshold}`);
+        const res = await fetch(`/api/predictions?week=${week}&threshold=${state.threshold}${seasonQuery}`);
         if (!res.ok && res.status !== 404) throw new Error('Week unavailable');
         const data = res.ok ? await res.json() : null;
         if (request !== weekRequest) return;
@@ -212,6 +219,7 @@
     }
 
     function renderLastWeekRecap() {
+      if (requestedSeason) return;
       const s = state.summary;
       const btn = document.getElementById('lastWeekRecap');
       if (!s || s.previous_week == null) { btn.classList.add('hidden'); return; }
@@ -250,7 +258,7 @@
         ].join(' ');
         const graded = rec && (rec.graded ?? 0) > 0;
         let sub = '';
-        if (isCurrent) {
+        if (isCurrent && !requestedSeason) {
           sub = `<span class="${active ? 'text-zinc-900' : 'text-green-400'} font-semibold">● now</span>`;
         } else if (graded) {
           sub = `<span class="tabular-nums ${active ? 'text-zinc-900' : accColor(rec.accuracy)}">${pct(rec.accuracy)}</span>`;

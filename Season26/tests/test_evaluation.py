@@ -105,3 +105,9 @@ class MetricTests(unittest.TestCase):
         self.assertIsNone(metrics([1], [0.75])["roc_auc"])
         with self.assertRaises(ValueError):
             metrics([1], [1.1])
+
+    def test_deterministic_metrics_only_measure_classification(self):
+        scored = metrics([0, 1], [1, 1], deterministic=True)
+        self.assertEqual(scored["accuracy"], 0.5)
+        self.assertNotIn("log_loss", scored)
+        self.assertNotIn("brier", scored)

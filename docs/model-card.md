@@ -25,3 +25,14 @@ history in upstream snapshots, lack of timestamped closes, and the short
 archive of prospective results. The model is unsuitable for wagering advice or
 confidence guarantees. Keep the operating recipe until a candidate demonstrates
 an improvement at a matching forecast time and over a reserved evaluation window.
+
+## Shadow candidate
+
+Spread-logistic-v1 uses a single posted spread and a frozen uncalibrated
+logistic regression fitted to 3,550 decisive games from 2013–2025. The model
+forecasts the designated home team's win probability conditional on a decisive
+game. Snapshot market lines form the retrospective development evidence.
+Live shadow forecasts use the spread recorded with the official pick, and
+their availability is validated separately. A missing or projected spread
+reduces forecast coverage. See the [shadow protocol](champion-challenger.md)
+and [promotion criteria](model-promotion.md).

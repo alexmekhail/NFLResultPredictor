@@ -1,5 +1,10 @@
 {
   "version": 2,
+  "git": {
+    "deploymentEnabled": {
+      "codex/nfl-challenger-model-lab": false
+    }
+  },
   "builds": [
     { "src": "api/weeks.py",       "use": "@vercel/python" },
     { "src": "api/predictions.py", "use": "@vercel/python" },
