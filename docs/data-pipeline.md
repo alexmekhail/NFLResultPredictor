@@ -71,3 +71,8 @@ coverage and predictive difficulty. The timestamps record model generation,
 while Git history records the checked-in publication. The existing Vercel
 Git integration deploys a pushed main-branch update. Run local tests and
 preview before merging changes to deployment configuration.
+
+The separate [shadow workflow](champion-challenger.md) checks official input
+fingerprints and archive timing. It reads committed production data through
+its own GitHub checkout and does not consume the production download cache.
+Model Lab surfaces the latest experimental report time and coverage gaps.

@@ -3,6 +3,7 @@
 const byId = (id) => document.getElementById(id);
 const percent = (n) => `${(n * 100).toFixed(1)}%`;
 const decimal = (n) => n == null ? '—' : n.toFixed(3);
+const shadowReport = 'https://raw.githubusercontent.com/alexmekhail/NFLResultPredictor/nfl-forecast-archive/report.json';
 const labels = {
   always_home: 'Always pick home',
   historical_win_pct: 'Historical win rate',
@@ -80,16 +81,16 @@ async function loadBenchmark() {
     const season = byId('season');
     const model = byId('model');
     data.seasons.forEach(year => season.add(new Option(year, year)));
-    models.forEach(name => model.add(new Option(labels[name] ?? name, name)));
+    models.filter(name => data.results[name].reliability.length)
+      .forEach(name => model.add(new Option(labels[name] ?? name, name)));
     model.value = 'logistic_spread';
     const renderComparison = () => {
       const body = byId('comparison');
       body.replaceChildren();
       const stats = name => season.value ? data.results[name].season[season.value] : data.results[name].overall;
-      [...models].sort((a, b) => stats(a).log_loss - stats(b).log_loss).forEach(name => {
+      [...models].sort((a, b) => (stats(a).log_loss ?? Infinity) - (stats(b).log_loss ?? Infinity)).forEach(name => {
         const m = stats(name);
-        addRow(body, labels[name] ?? name,
-          [m.games, percent(m.accuracy), decimal(m.roc_auc), decimal(m.log_loss), decimal(m.brier), decimal(m.ece)]);
+        addRow(body, labels[name] ?? name, scoreCells(m));
       });
     };
     season.addEventListener('change', renderComparison);
@@ -100,6 +101,88 @@ async function loadBenchmark() {
     byId('results').hidden = false;
   } catch {
     byId('status').textContent = 'Historical results are currently unavailable.';
+  }
+}
+
+function scoreCells(m) {
+  return [m.games, percent(m.accuracy), decimal(m.roc_auc), decimal(m.log_loss),
+    decimal(m.brier), decimal(m.ece)];
+}
+
+async function loadShadowReport() {
+  const status = byId('shadowStatus');
+  try {
+    const response = await fetch(shadowReport, { signal: AbortSignal.timeout(8000) });
+    if (response.status === 404) {
+      status.textContent = 'No prospective comparison has been published yet.';
+      return;
+    }
+    if (!response.ok) throw new Error('Shadow archive unavailable');
+    const data = await response.json();
+    if (data.schema !== 1 || data.season !== 2026) throw new Error('Unexpected archive schema');
+    const matched = data.coverage.matched_games;
+    const asOf = new Date(data.as_of_utc);
+    status.textContent = matched
+      ? `Archive updated ${asOf.toLocaleString()}.`
+      : `No completed games with matched forecasts as of ${asOf.toLocaleString()}.`;
+    const coverage = byId('shadowCoverage');
+    const capture = data.latest_capture_coverage;
+    const weeks = Object.keys(data.matched_by_week).length;
+    coverage.textContent = `${matched} matched games across ${weeks} weeks · ${data.coverage.decisive_games_in_schedule} decisive results in the season schedule.`;
+    if (capture.scheduled_games) {
+      const missing = capture.missing_posted_spread ?? 0;
+      const timing = capture.missing_comparable_champion_timing ?? 0;
+      const official = capture.missing_official_pick ?? 0;
+      coverage.textContent += ` Latest capture: ${capture.scheduled_games} scheduled, ${missing} without a posted spread, ${timing} without comparable champion timing, ${official} without an official pick.`;
+    }
+    coverage.hidden = false;
+    byId('shadowRevisionLink').hidden = false;
+    if (matched) {
+      const names = { champion: 'Official 2026 champion', challenger: 'Experimental challenger' };
+      for (const side of Object.keys(names)) {
+        const scores = data.scores[side];
+        addRow(byId('shadowComparison'), names[side], scoreCells(scores));
+        addRow(byId('shadowConfidenceRows'), names[side], scores.confidence_counts);
+        scores.reliability.forEach(bin => {
+          addRow(byId('shadowBins'), `${names[side]} · ${bin.bin * 10}–${(bin.bin + 1) * 10}%`,
+            [bin.games, percent(bin.mean_probability), percent(bin.observed_home_win_rate)]);
+        });
+      }
+      const versions = byId('shadowVersions');
+      versions.textContent = `Challenger: ${data.model_version}. Champion artifact IDs: ${data.scores.champion.versions.map(id => id.slice(0, 12)).join(', ')}.`;
+      versions.hidden = false;
+      byId('shadowScores').hidden = false;
+      byId('shadowCalibration').hidden = false;
+      byId('shadowConfidence').hidden = false;
+    }
+    const upcoming = data.upcoming.filter(game => Date.parse(game.kickoff_utc) > Date.now());
+    upcoming.forEach(game => {
+      addRow(byId('shadowGames'), `${game.away_team} at ${game.home_team}`,
+        [game.week, new Date(game.kickoff_utc).toLocaleString(),
+          new Date(game.published_at_utc).toLocaleString(),
+          percent(1 - game.home_win_probability), percent(game.home_win_probability)]);
+    });
+    byId('shadowUpcoming').hidden = !upcoming.length;
+  } catch {
+    status.textContent = 'The shadow forecast archive is currently unavailable.';
+  }
+}
+
+async function loadArchiveLinks() {
+  try {
+    const response = await fetch('/api/weeks?archives=1');
+    if (!response.ok) throw new Error('Season archives unavailable');
+    const data = await response.json();
+    data.seasons.forEach(year => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = `/?season=${encodeURIComponent(year)}`;
+      link.textContent = `${year} official predictions`;
+      item.append(link);
+      byId('archiveSeasons').append(item);
+    });
+  } catch {
+    byId('archiveSeasons').hidden = true;
   }
 }
 
@@ -121,3 +204,5 @@ async function loadArchive() {
 
 loadBenchmark();
 loadArchive();
+loadArchiveLinks();
+loadShadowReport();

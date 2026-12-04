@@ -16,6 +16,7 @@ from src.feature_lab import elo_ratings
 
 SEED = 42
 EPSILON = 1e-6
+DETERMINISTIC = {"always_home", "historical_win_pct", "spread_favorite"}
 
 
 def schedule_features(schedule):
@@ -100,7 +101,7 @@ def reliability(outcome, probability):
     ]
 
 
-def metrics(outcome, probability):
+def metrics(outcome, probability, *, deterministic=False):
     y, p = np.asarray(outcome), np.asarray(probability)
     if (
         len(y) == 0
@@ -111,11 +112,18 @@ def metrics(outcome, probability):
         raise ValueError(
             "Evaluation requires aligned outcomes and finite probabilities in [0, 1]"
         )
-    bins = reliability(y, p)
     pick = p >= 0.5
-    return {
+    classification = {
         "games": len(y),
         "accuracy": float((pick == y).mean()),
+        "precision_home": float(precision_score(y, pick, zero_division=0)),
+        "recall_home": float(recall_score(y, pick, zero_division=0)),
+    }
+    if deterministic:
+        return classification
+    bins = reliability(y, p)
+    return {
+        **classification,
         "roc_auc": float(roc_auc_score(y, p)) if len(np.unique(y)) == 2 else None,
         "log_loss": float(log_loss(y, np.clip(p, EPSILON, 1 - EPSILON), labels=[0, 1])),
         "brier": float(brier_score_loss(y, p)),
@@ -124,8 +132,6 @@ def metrics(outcome, probability):
             for b in bins
         )
         / len(y),
-        "precision_home": float(precision_score(y, pick, zero_division=0)),
-        "recall_home": float(recall_score(y, pick, zero_division=0)),
     }
 
 
