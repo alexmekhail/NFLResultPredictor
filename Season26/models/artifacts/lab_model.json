@@ -23,5 +23,143 @@
   ],
   "n_train": 838,
   "window": 8,
-  "win_seasons": 3
+  "win_seasons": 3,
+  "model_sha256": "f97c7b7889a1795acbe8ef7bc693b5387215b3a426ce2cfe865befbc45b41c2f",
+  "training_features": {
+    "eligible_games": 854,
+    "missing_rate": {
+      "home_field": 0.0,
+      "spread_line": 0.0,
+      "giveaways_diff": 0.01873536299765808,
+      "takeaways_diff": 0.01873536299765808,
+      "qb_epa_diff": 0.0,
+      "qb_vs_team_diff": 0.0,
+      "qb_change_diff": 0.0
+    },
+    "mean": {
+      "home_field": 0.9749403341288783,
+      "spread_line": 1.6127684964200477,
+      "giveaways_diff": -0.017638367996363223,
+      "takeaways_diff": 0.030061654733492447,
+      "qb_epa_diff": 0.0016676874298338488,
+      "qb_vs_team_diff": -0.0004812906507314617,
+      "qb_change_diff": -0.0059665871121718375
+    },
+    "standard_deviation": {
+      "home_field": 0.156306362690549,
+      "spread_line": 5.852818240549358,
+      "giveaways_diff": 0.6736290082347186,
+      "takeaways_diff": 0.7173915904105184,
+      "qb_epa_diff": 0.13515840123926584,
+      "qb_vs_team_diff": 0.08533146626869036,
+      "qb_change_diff": 0.4382790262494499
+    }
+  },
+  "prediction_features_by_week": {
+    "14": {
+      "games": 15,
+      "missing_rate": {
+        "home_field": 0.0,
+        "spread_line": 0.0,
+        "giveaways_diff": 0.0,
+        "takeaways_diff": 0.0,
+        "qb_epa_diff": 0.0,
+        "qb_vs_team_diff": 0.0,
+        "qb_change_diff": 0.0
+      },
+      "mean": {
+        "home_field": 1.0,
+        "spread_line": 0.9333333333333333,
+        "giveaways_diff": -0.125,
+        "takeaways_diff": -0.008333333333333333,
+        "qb_epa_diff": 0.009896034418726366,
+        "qb_vs_team_diff": -0.006717971715862783,
+        "qb_change_diff": 0.0
+      }
+    },
+    "15": {
+      "games": 16,
+      "missing_rate": {
+        "home_field": 0.0,
+        "spread_line": 0.0,
+        "giveaways_diff": 0.0,
+        "takeaways_diff": 0.0,
+        "qb_epa_diff": 0.0,
+        "qb_vs_team_diff": 0.0,
+        "qb_change_diff": 0.0
+      },
+      "mean": {
+        "home_field": 1.0,
+        "spread_line": 0.78125,
+        "giveaways_diff": -0.1796875,
+        "takeaways_diff": 0.265625,
+        "qb_epa_diff": -0.033627706526083975,
+        "qb_vs_team_diff": -0.010036069303877593,
+        "qb_change_diff": -0.125
+      }
+    },
+    "16": {
+      "games": 16,
+      "missing_rate": {
+        "home_field": 0.0,
+        "spread_line": 0.0,
+        "giveaways_diff": 0.0,
+        "takeaways_diff": 0.0,
+        "qb_epa_diff": 0.0,
+        "qb_vs_team_diff": 0.0,
+        "qb_change_diff": 0.0
+      },
+      "mean": {
+        "home_field": 1.0,
+        "spread_line": 1.125,
+        "giveaways_diff": 0.0078125,
+        "takeaways_diff": -0.375,
+        "qb_epa_diff": -0.006937826622401502,
+        "qb_vs_team_diff": 0.011603927125008674,
+        "qb_change_diff": 0.0
+      }
+    },
+    "17": {
+      "games": 16,
+      "missing_rate": {
+        "home_field": 0.0,
+        "spread_line": 0.0,
+        "giveaways_diff": 0.0,
+        "takeaways_diff": 0.0,
+        "qb_epa_diff": 0.0,
+        "qb_vs_team_diff": 0.0,
+        "qb_change_diff": 0.0
+      },
+      "mean": {
+        "home_field": 1.0,
+        "spread_line": -0.15625,
+        "giveaways_diff": 0.2265625,
+        "takeaways_diff": 0.15625,
+        "qb_epa_diff": -0.0075240802055336065,
+        "qb_vs_team_diff": -0.005278544491120541,
+        "qb_change_diff": 0.0
+      }
+    },
+    "18": {
+      "games": 16,
+      "missing_rate": {
+        "home_field": 0.0,
+        "spread_line": 0.0,
+        "giveaways_diff": 0.0,
+        "takeaways_diff": 0.0,
+        "qb_epa_diff": 0.0,
+        "qb_vs_team_diff": 0.0,
+        "qb_change_diff": 0.0
+      },
+      "mean": {
+        "home_field": 1.0,
+        "spread_line": 2.9375,
+        "giveaways_diff": 0.0234375,
+        "takeaways_diff": 0.0,
+        "qb_epa_diff": 0.03237286000514378,
+        "qb_vs_team_diff": 0.00340431445865317,
+        "qb_change_diff": 0.0
+      }
+    }
+  }
 }
