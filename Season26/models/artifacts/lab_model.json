@@ -69,11 +69,11 @@
       },
       "mean": {
         "home_field": 1.0,
-        "spread_line": 0.9333333333333333,
-        "giveaways_diff": -0.125,
+        "spread_line": 0.9,
+        "giveaways_diff": -0.075,
         "takeaways_diff": -0.008333333333333333,
-        "qb_epa_diff": 0.009896034418726366,
-        "qb_vs_team_diff": -0.006717971715862783,
+        "qb_epa_diff": -0.008282613287908518,
+        "qb_vs_team_diff": -0.024896619422497664,
         "qb_change_diff": 0.0
       }
     },
@@ -90,12 +90,12 @@
       },
       "mean": {
         "home_field": 1.0,
-        "spread_line": 0.78125,
-        "giveaways_diff": -0.1796875,
-        "takeaways_diff": 0.265625,
-        "qb_epa_diff": -0.033627706526083975,
-        "qb_vs_team_diff": -0.010036069303877593,
-        "qb_change_diff": -0.125
+        "spread_line": 1.3125,
+        "giveaways_diff": -0.1953125,
+        "takeaways_diff": 0.2421875,
+        "qb_epa_diff": -0.0012044103749176624,
+        "qb_vs_team_diff": 0.021677967889369057,
+        "qb_change_diff": 0.0
       }
     },
     "16": {
@@ -111,11 +111,11 @@
       },
       "mean": {
         "home_field": 1.0,
-        "spread_line": 1.125,
-        "giveaways_diff": 0.0078125,
-        "takeaways_diff": -0.375,
-        "qb_epa_diff": -0.006937826622401502,
-        "qb_vs_team_diff": 0.011603927125008674,
+        "spread_line": 0.9375,
+        "giveaways_diff": 0.0390625,
+        "takeaways_diff": -0.3515625,
+        "qb_epa_diff": -0.008712741638467893,
+        "qb_vs_team_diff": 0.009324040422254643,
         "qb_change_diff": 0.0
       }
     },
@@ -133,10 +133,10 @@
       "mean": {
         "home_field": 1.0,
         "spread_line": -0.15625,
-        "giveaways_diff": 0.2265625,
-        "takeaways_diff": 0.15625,
-        "qb_epa_diff": -0.0075240802055336065,
-        "qb_vs_team_diff": -0.005278544491120541,
+        "giveaways_diff": 0.1953125,
+        "takeaways_diff": 0.2578125,
+        "qb_epa_diff": -0.003965125148097524,
+        "qb_vs_team_diff": -0.002181442765982927,
         "qb_change_diff": 0.0
       }
     },
@@ -153,11 +153,11 @@
       },
       "mean": {
         "home_field": 1.0,
-        "spread_line": 2.9375,
+        "spread_line": 2.90625,
         "giveaways_diff": 0.0234375,
-        "takeaways_diff": 0.0,
-        "qb_epa_diff": 0.03237286000514378,
-        "qb_vs_team_diff": 0.00340431445865317,
+        "takeaways_diff": -0.0390625,
+        "qb_epa_diff": 0.0004857006073170477,
+        "qb_vs_team_diff": -0.01629063347495647,
         "qb_change_diff": 0.0
       }
     }
