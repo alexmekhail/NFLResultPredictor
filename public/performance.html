@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <title>Model performance · NFL Result Predictor</title>
+  <title>Model Lab · NFL Result Predictor</title>
   <style>
     body { background: #09090b; color: #f4f4f5; font: 16px/1.5 system-ui, sans-serif; margin: 0; }
     main { max-width: 69rem; margin: auto; padding: 2rem 1rem; }
@@ -18,17 +18,71 @@
     select { background: #18181b; color: inherit; padding: .4rem; border-radius: .4rem; max-width: 100%; }
     canvas { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
     details { margin: 1rem 0 2rem; }
+    section { margin: 2rem 0; }
+    nav { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+    h1, h2, h3 { line-height: 1.2; }
+    time { font-variant-numeric: tabular-nums; }
+    :focus-visible { outline: 2px solid #86efac; outline-offset: 3px; }
   </style>
   <script src="/performance.js" defer></script>
 </head>
 <body>
 <main>
   <a href="/">← Weekly predictions</a>
-  <h1>Model performance</h1>
-  <p>Historical backtests use season-by-season refits and the same set of decisive games for every model. Market lines and historical starting quarterbacks come from retrospective snapshots.</p>
-  <p id="status" role="status">Loading historical results…</p>
-  <section id="results" hidden>
+  <h1>Model Lab</h1>
+  <nav aria-label="Model Lab">
+    <a href="#prospective">Prospective comparison</a>
+    <a href="#historical">Historical backtest</a>
+    <a href="#official">Official archives</a>
+  </nav>
+
+  <section id="prospective">
+    <h2>2026 prospective comparison</h2>
+    <p>Experimental challenger <strong>spread-logistic-v1</strong> uses the posted spread recorded with the official prediction. It was selected for how well its probabilities scored in development. These forecasts are experimental and are never used for the official picks.</p>
+    <p id="shadowStatus" role="status">Loading the shadow forecast archive…</p>
+    <p id="shadowCoverage" hidden></p>
+    <div id="shadowScores" class="scroll" tabindex="0" role="region" aria-label="Matched prospective model comparison" hidden>
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Games</th><th scope="col">Accuracy</th><th scope="col">ROC-AUC</th><th scope="col">Log loss ↓</th><th scope="col">Brier ↓</th><th scope="col">Calibration error ↓</th></tr></thead>
+        <tbody id="shadowComparison"></tbody>
+      </table>
+    </div>
+    <p id="shadowVersions" hidden></p>
+    <details id="shadowCalibration" hidden>
+      <summary>Prospective calibration bins</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Prospective calibration values">
+        <table>
+          <thead><tr><th scope="col">Model and home probability bin</th><th scope="col">Games</th><th scope="col">Mean probability</th><th scope="col">Observed home wins</th></tr></thead>
+          <tbody id="shadowBins"></tbody>
+        </table>
+      </div>
+    </details>
+    <details id="shadowConfidence" hidden>
+      <summary>Prospective confidence counts</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Prospective confidence counts">
+        <table>
+          <thead><tr><th scope="col">Model</th><th scope="col">50–60%</th><th scope="col">60–70%</th><th scope="col">70–80%</th><th scope="col">80–90%</th><th scope="col">90–100%</th></tr></thead>
+          <tbody id="shadowConfidenceRows"></tbody>
+        </table>
+      </div>
+    </details>
+    <div id="shadowUpcoming" hidden>
+      <h3>Experimental pregame forecasts</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="Experimental pregame forecasts">
+        <table>
+          <thead><tr><th scope="col">Matchup</th><th scope="col">Week</th><th scope="col">Kickoff</th><th scope="col">Published</th><th scope="col">Away win</th><th scope="col">Home win</th></tr></thead>
+          <tbody id="shadowGames"></tbody>
+        </table>
+      </div>
+    </div>
+    <p>Only matched forecasts with evidence before the official week cutoff enter the comparison. The remaining 2026 games offer a small sample. <a href="https://github.com/alexmekhail/NFLResultPredictor/tree/nfl-forecast-archive/revisions" id="shadowRevisionLink" hidden>Forecast revisions</a></p>
+  </section>
+
+  <section id="historical">
     <h2>Historical backtest</h2>
+    <p>Historical backtests use season-by-season refits and the same set of decisive games for every model. Market lines and historical starting quarterbacks come from retrospective snapshots.</p>
+    <p id="status" role="status">Loading historical results…</p>
+    <div id="results" hidden>
     <label for="season">Evaluation season</label>
     <select id="season"><option value="">All evaluation seasons</option></select>
     <div class="scroll" tabindex="0" role="region" aria-label="Model comparison" style="margin-top: 1rem">
@@ -52,9 +106,18 @@
         </table>
       </div>
     </details>
+    <details>
+      <summary>Feature groups and candidate selection</summary>
+      <p>Adding team EPA and turnover features to football-only logistic regression reduced pooled log loss from 0.6344 to 0.6326. The combined football and spread model scored 0.6079, compared with 0.6058 for spread alone. Neither Platt nor isotonic calibration improved their shared reference.</p>
+      <p>Expanding spread-only training from 2013 had lower log loss than a three-season window in all four development years. Earlier chronological validation selected it for three of those years. The frozen candidate trains through 2025.</p>
+    </details>
+    </div>
   </section>
-  <h2>Stored dashboard picks</h2>
-  <p id="archive" role="status">Loading dashboard record…</p>
+  <section id="official">
+    <h2>Official prediction archives</h2>
+    <p id="archive" role="status">Loading dashboard record…</p>
+    <ul id="archiveSeasons" aria-label="Official seasons"></ul>
+  </section>
 </main>
 </body>
 </html>

@@ -1,0 +1,33 @@
+{
+  "model_version": "spread-logistic-v1",
+  "features": [
+    "spread_line"
+  ],
+  "training_window": "expanding",
+  "training_seasons": [
+    2013,
+    2025
+  ],
+  "training_data_cutoff_utc": "2026-03-01T00:00:00+00:00",
+  "training_games": 3550,
+  "training_rows_sha256": "e23fe11c8902ce7e1992ed5c8b2b0841cb78e5b17fa03174aadcd8f44d0644aa",
+  "schedule_sha256": "ab8119c1a24724748377d2635a96cf117d74e2cc6e182cfbdf4cf63b2e32994a",
+  "calibration": "none",
+  "configuration": {
+    "imputation": "median",
+    "scaler": "standard",
+    "C": 1,
+    "max_iter": 1000
+  },
+  "dependencies": {
+    "numpy": "1.26.4",
+    "pandas": "1.5.3",
+    "scikit-learn": "1.7.2"
+  },
+  "parameters": {
+    "mean": 1.953943661971831,
+    "scale": 5.977462832366169,
+    "coefficient": 0.887827172342013,
+    "intercept": 0.25660551048653707
+  }
+}

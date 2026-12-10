@@ -1,0 +1,111 @@
+name: Shadow challenger
+
+on:
+  schedule:
+    - cron: "23 15,19 * * 2,3,4,5,6"
+  workflow_dispatch:
+    inputs:
+      publish_archive:
+        description: Publish to the isolated forecast archive
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-challenger
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.NFL_SHADOW_ARCHIVE_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      artifact_id: ${{ steps.capture.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: Season26/experiments/requirements.txt
+      - run: python -m pip install -r Season26/experiments/requirements.txt
+      - run: python Season26/scripts/shadow_forecasts.py capture --output "$RUNNER_TEMP/capture.json"
+      - uses: actions/upload-artifact@v7
+        id: capture
+        with:
+          name: shadow-capture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/capture.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: capture
+    if: github.ref == 'refs/heads/main' && vars.NFL_SHADOW_ARCHIVE_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.publish_archive)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      ARCHIVE_BRANCH: nfl-forecast-archive
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: Season26/experiments/requirements.txt
+      - run: python -m pip install -r Season26/experiments/requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.capture.outputs.artifact_id }}
+          path: ${{ runner.temp }}/shadow-input
+      - name: Verify publication timestamp and open archive branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.capture.outputs.artifact_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/artifact.json"
+          jq -e --argjson id "$GITHUB_RUN_ID" '.workflow_run.id == $id' "$RUNNER_TEMP/artifact.json" > /dev/null
+          gh auth setup-git
+          archive="$RUNNER_TEMP/shadow-archive"
+          remote="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          ref="refs/heads/$ARCHIVE_BRANCH"
+          status=0
+          git ls-remote --exit-code "$remote" "$ref" > /dev/null || status=$?
+          case "$status" in
+            0) git clone --depth=1 --single-branch --branch "$ARCHIVE_BRANCH" "$remote" "$archive" ;;
+            2)
+              git init --initial-branch="$ARCHIVE_BRANCH" "$archive"
+              git -C "$archive" remote add origin "$remote"
+              printf '%s\n' '{"git":{"deploymentEnabled":false}}' > "$archive/vercel.json"
+              ;;
+            *) exit "$status" ;;
+          esac
+          test "$(git -C "$archive" symbolic-ref HEAD)" = "$ref"
+      - name: Append revision and rebuild Model Lab summary
+        run: |
+          python Season26/scripts/shadow_forecasts.py publish \
+            --capture "$RUNNER_TEMP/shadow-input/capture.json" \
+            --artifact-metadata "$RUNNER_TEMP/artifact.json" \
+            --archive "$RUNNER_TEMP/shadow-archive" >> "$GITHUB_STEP_SUMMARY"
+      - name: Push archive branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/shadow-archive"
+          test "$(git symbolic-ref HEAD)" = "refs/heads/$ARCHIVE_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- revisions report.json vercel.json
+          git diff --cached --quiet && exit 0
+          git diff --cached --name-status -- revisions | awk '$1 != "A" { bad=1 } END { exit bad }'
+          git commit -m "Archive shadow forecast run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+          git push origin "HEAD:refs/heads/$ARCHIVE_BRANCH"

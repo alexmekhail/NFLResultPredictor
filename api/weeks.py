@@ -6,19 +6,32 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 import json
 
-from _nfl import season_summary
+from _nfl import archived_seasons, season_summary, week_files
 
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         params = parse_qs(urlparse(self.path).query)
+        raw_season = params.get("season", [None])[0]
+        try:
+            season = int(raw_season) if raw_season is not None else None
+        except ValueError:
+            self._send(400, {"error": "Invalid season"})
+            return
+
         try:
             threshold = float(params.get("threshold", [0.5])[0])
         except ValueError:
             threshold = 0.5
 
         try:
-            payload = season_summary(threshold)
+            if params.get("archives") == ["1"]:
+                self._send(200, {"seasons": archived_seasons()})
+                return
+            if season is not None and not week_files(season):
+                self._send(404, {"error": "Season not found"})
+                return
+            payload = season_summary(threshold, season=season)
         except Exception as exc:
             self._send(500, {"error": "summary failed", "detail": repr(exc)})
             return

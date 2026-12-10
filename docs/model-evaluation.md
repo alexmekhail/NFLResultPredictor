@@ -14,9 +14,9 @@ currently available.
 Football and spread models use expanding training from 2013. The dashboard
 recipe is refitted on the previous three seasons with the historical starter IDs.
 It approximates the model specification, while the weekly archive captures the
-predictions actually used by the app. Hard-rule baselines emit 0 or 1, with
-clipping at 0.000001 for log loss. The other methods estimate home-win
-probabilities. Calibration error is expected absolute calibration error across
+predictions actually used by the app. Hard-rule baselines are scored on their classifications. The other methods
+estimate home-win probabilities. Evaluation clips probabilities at 0.000001
+and 0.999999 for log loss. Calibration error is expected absolute calibration error across
 ten equal-width bins.
 
 ## Results
@@ -38,9 +38,9 @@ ten equal-width bins.
 | logistic football | 63.7% | 0.6861 | 0.6344 | 0.2222 | 0.0223 |
 | elo | 64.2% | 0.6871 | 0.6351 | 0.2223 | 0.0342 |
 | combined isotonic | 66.8% | 0.7085 | 0.6645 | 0.2156 | 0.0538 |
-| spread favorite | 67.5% | 0.6656 | 4.4876 | 0.3248 | 0.3248 |
-| historical win pct | 57.3% | 0.5733 | 5.8983 | 0.4269 | 0.4269 |
-| always home | 55.4% | 0.5000 | 6.1659 | 0.4463 | 0.4463 |
+| spread favorite | 67.5% | — | — | — | — |
+| historical win pct | 57.3% | — | — | — | — |
+| always home | 55.4% | — | — | — | — |
 
 Spread-only logistic regression led in log loss and Brier score. Its log-loss
 difference versus margin-adjusted moneylines was −0.00124, with an approximate
@@ -66,6 +66,31 @@ The stored 2026 dashboard picks graded 110 of 167 correctly through the
 November 27 schedule snapshot (65.9%, 0.6146 log loss). The CSV rows did not
 contain generation timestamps at the time of measurement. The archive monitor
 reports these rows in its timestamp-unknown group.
+
+## Frozen challenger and training-window comparison
+
+The comparison uses three inner validation seasons before each outer
+development season. Each inner fold fits only on earlier years. The outer
+comparison scores both window policies on the same decisive market-covered
+games. The selected policy at each fold uses its inner log loss.
+
+| Outer season | Games | Inner selection | Expanding log loss | Three-season log loss |
+|---|---:|---|---:|---:|
+| 2022 | 282 | Three-season | 0.60427 | 0.60896 |
+| 2023 | 285 | Expanding | 0.62319 | 0.62461 |
+| 2024 | 285 | Expanding | 0.58835 | 0.59100 |
+| 2025 | 284 | Expanding | 0.60739 | 0.60808 |
+
+We froze the expanding model through 2025 for shadow use. It had lower log
+loss in all four outer development folds. The fold results describe development
+evidence. The true forecast-cutoff comparison uses the
+[shadow archive protocol](champion-challenger.md).
+
+The legacy extras sweep reproduced 3,213 combinations. On the exploratory
+2020–2025 reporting split, the dashboard recipe scored 67.1% and the spread
+favorite scored 66.6%. The original 2025 baseline trainer reproduced 66.7%
+on 57 games. The current date-based split on the same checked-in schedule
+scores 62.1% on 58 games. These are distinct experiments.
 
 ## Reproduction
 
@@ -93,6 +118,6 @@ dashboard view, copied into `public/` after review. The snapshot identifier for
 this run is `a5f44abe9e79`. The experiment identifier is `de67d9beff59`. Experimental artifacts live in the selected output
 directory. Load only artifacts you trust.
 
-For a future confirmation run use `--holdout YEAR` after freezing the candidate
+For a future reserved-period benchmark use `--holdout YEAR` after freezing the candidate
 and data policy. To compare optional boosters, install compatible XGBoost and
 LightGBM builds in a separate environment and add `--optional-boosters`. The run used XGBoost 3.1.3 and LightGBM 4.6.0. The tree configurations were fixed in advance.

@@ -4,12 +4,12 @@ Which pre-game features predict NFL winners best?
     python Season26/scripts/feature_search.py             # team-stat groups, all combos
     python Season26/scripts/feature_search.py --extras    # + QB & injury groups (2016+)
 
-Protocol (walk-forward, no peeking):
+Protocol (historical walk-forward):
   - Predictions for season S use only data from S (games already played) and
     the 3 seasons before it: every feature is rebuilt from that slice, and the
     logistic regression trains on those 3 prior seasons.
-  - Combinations are *ranked on validation seasons* only; the *holdout seasons*
-    (default 2020-2025) are reported but never used to choose anything.
+  - Combinations are ranked on validation seasons. The original reporting split
+    (default 2020–2025) has been reviewed during development and is exploratory.
   - Accuracy = correct winner picks / games (ties excluded) at P = 0.5.
 
 Writes models/reports/feature_search[_extras].md and a matching _combos.csv.
@@ -198,7 +198,7 @@ def main(args):
         f"injury history) are rebuilt from that slice, and the model trains on those {lb} seasons.",
         "",
         f"Validation seasons {val[0]}–{val[-1]} ({n_val} games) rank the combinations; holdout "
-        f"seasons {hold[0]}–{hold[-1]} ({len(hg)} games) are only reported. Team stats are "
+        f"seasons {hold[0]}–{hold[-1]} ({len(hg)} games) were reviewed during development and are exploratory. Team stats are "
         f"rolling averages of the previous {args.window} games; win % covers the previous "
         f"{args.win_seasons} seasons plus the current season so far. {len(combos)} combinations "
         f"of {len(groups)} feature groups were scored"

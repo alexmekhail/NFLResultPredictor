@@ -12,6 +12,13 @@ from _nfl import grade_week, week_files
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         params = parse_qs(urlparse(self.path).query)
+        raw_season = params.get("season", [None])[0]
+        try:
+            season = int(raw_season) if raw_season is not None else None
+        except ValueError:
+            self._send(400, {"error": "Invalid season"})
+            return
+
         try:
             week = int(params.get("week", [1])[0])
         except ValueError:
@@ -22,10 +29,10 @@ class handler(BaseHTTPRequestHandler):
             threshold = 0.5
 
         try:
-            if week not in week_files():
+            if week not in week_files(season):
                 self._send(404, {"error": "Week not found"})
                 return
-            result = grade_week(week, threshold)
+            result = grade_week(week, threshold, season=season)
         except Exception as exc:
             self._send(500, {"error": "prediction load failed", "detail": repr(exc)})
             return

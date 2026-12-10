@@ -6,7 +6,7 @@ A machine learning system for predicting NFL game outcomes, built for the **2026
 In a retrospective walk-forward benchmark of 18 methods over 1,136 games (2022–2025),
 the dashboard's model recipe picked winners at **68.1%** accuracy.
 
-[Open the live dashboard](https://nfl-result-predictor.vercel.app) · [Model performance](https://nfl-result-predictor.vercel.app/performance.html)
+[Open the live dashboard](https://nfl-result-predictor.vercel.app) · [Model Lab](https://nfl-result-predictor.vercel.app/performance.html)
 
 ![Project Screenshot](NFLResultPredictor.png)
 
@@ -27,8 +27,15 @@ flowchart LR
     Guard --> API[Python API grades archived picks]
     API --> UI[Weekly dashboard]
     NFL --> Snapshot[Historical snapshot]
-    Snapshot --> Eval[Walk-forward evaluation]
-    Eval --> Report[Model performance page and experiment records]
+    Snapshot --> Eval[Chronological evaluation and calibration]
+    Eval --> Experiments[Experiment records and frozen challenger]
+    Guard --> Shadow[Read-only shadow capture]
+    Experiments --> Shadow
+    Shadow --> Archive[Append-only shadow archive]
+    Archive --> Monitoring[Matched scoring and coverage]
+    Eval --> Lab[Model Lab on Vercel]
+    Monitoring --> Lab
+    API --> Lab
 ```
 
 The [evaluation report](docs/model-evaluation.md) compares 18 methods over
@@ -49,10 +56,11 @@ current NFL week and lets you browse past and upcoming games.
 - **Options** lets you adjust the home-pick threshold from 0.40 to 0.60, sort
   matchups, and export the selected week's picks as a CSV. The threshold updates
   the displayed picks and records using the original model probabilities.
-- [Model Performance](https://nfl-result-predictor.vercel.app/performance.html)
+- [Model Lab](https://nfl-result-predictor.vercel.app/performance.html)
   compares 18 methods across 1,136 games from 2022–2025. Use the season filter
   for the comparison table and the model selector for the pooled calibration plot.
-  The page also reports the stored 2026 pick record separately.
+  The page also links the official season archives and shows matched prospective
+  results once the shadow archive has published them.
 
 The API joins predictions to schedule results by `game_id`. When a week has a
 generation timestamp, the dashboard shows it. Older files may lack that field.
@@ -72,7 +80,16 @@ python devserver.py
 ```
 
 Open [the local dashboard](http://localhost:8000) and its
-[Model Performance page](http://localhost:8000/performance.html).
+[Model Lab](http://localhost:8000/performance.html).
+
+## Champion and challenger
+
+The 2026 dashboard continues to use its official Season26 workflow. The
+experimental [shadow workflow](.github/workflows/challenger.yml) pairs its frozen
+spread-only forecast with the exact official pick revision it observed. The
+[archive protocol](docs/champion-challenger.md) covers cutoff, access, recovery,
+and reproduction. [Promotion and rollback](docs/model-promotion.md) require a
+separate decision for the 2027 season.
 
 ## Weekly updates
 
@@ -177,7 +194,7 @@ starter are known.
 `scripts/feature_search.py` scores combinations of feature groups against past
 seasons to find which predict winners best.
 
-| Run | Feature groups | Combinations | Validation (ranks) | Holdout (reported only) |
+| Run | Feature groups | Combinations | Validation (ranks) | Historical reporting period |
 |---|---|---|---|---|
 | Base | 11 team-stat groups | 2,047 (every combination) | 2010–2019 | 2020–2025 |
 | `--extras` | 17 (+ 4 QB, 2 injury groups) | 3,213 (up to 4 groups each) | 2016–2019 | 2020–2025 |
@@ -195,12 +212,12 @@ to reproduce their availability at the dashboard's forecast cutoff. Treat
 these tables as exploratory and use the newer chronological benchmark for
 comparable probability metrics.
 
-### Results (holdout 2020–2025, 1,688 games)
+### Exploratory results (2020–2025, 1,688 games)
 
 Validation is 2010–2019 for base-run rows and 2016–2019 for extras rows (QB,
 injury and "extras" combinations).
 
-| Model | Validation | Holdout |
+| Model | Validation | Historical reporting |
 |---|---|---|
 | Always pick the home team | | 53.9% |
 | Always pick the betting favorite | | 66.6% |
@@ -212,23 +229,23 @@ injury and "extras" combinations).
 | Best without the spread (extras): turnovers + point_diff + elo + qb_experience | 65.8% | 64.9% |
 
 The live model comes from the extras report's add-on comparison: adding the three
-QB groups to spread + turnovers raised validation by 0.5 points and holdout by 0.4.
+QB groups to spread + turnovers raised validation by 0.5 points and historical reporting accuracy by 0.4.
 Its validation number is on the extras run's 2016–2019 seasons, where the spread
 alone scored 65.9%. It has 5 groups, so it sits outside the 4-group exhaustive
 search, and its numbers come from that add-on table. In the exhaustive search, 121
 of the 3,213 combinations also edged out the spread alone on both validation and
-holdout, all by margins within noise.
+historical reporting, all by margins within noise.
 
-Each group on its own (base run; holdout): spread 66.6%, elo 63.9%, point_diff
+Each group on its own (base run; historical reporting): spread 66.6%, elo 63.9%, point_diff
 62.1%, epa 61.4%, touchdowns 61.1%, yards 60.2%, win_pct 59.2%, sacks 57.8%,
 rest 54.2%, penalties 53.6%, turnovers 53.4%. From the extras run: qb_quality
 63.4%, qb_experience 60.2%, qb_change 55.7%, qb_vs_team 55.5%, injuries_count
 54.3%, injuries_snap 53.8%.
 
 **Bottom line:** the best models match the betting favorite (~66.6%) within noise;
-none of them beats it. One standard error on the holdout is about 1.2 points, so
+the estimated standard error over the reporting period is about 1.2 points, so
 the live model's +0.5 isn't a proven edge. Without the spread, the best
-combinations reach ~64–65% on the holdout. Turnovers are weak on their own but appear in
+combinations reach ~64–65% in the historical reporting period. Turnovers are weak on their own but appear in
 14 of the 15 top base combinations. Win % on its own works best looking back
 1 season and gets worse with 2–3.
 
@@ -454,7 +471,7 @@ NODE_PATH=/tmp/nfl-browser/node_modules node tests/dashboard-smoke.cjs http://12
 The GitHub integration deploys pushes to `main`, including the weekly update
 commits. Vercel serves the static assets in `public/` and runs the Python
 handlers in `api/`. For deployment status, check the Vercel result on the GitHub
-commit and then load the live dashboard and Model Performance page.
+commit and then load the live dashboard and Model Lab.
 
 ## Roadmap
 

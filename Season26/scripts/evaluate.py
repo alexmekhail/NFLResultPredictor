@@ -22,7 +22,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from src.challenger import logistic
 from src.evaluation import (
+    DETERMINISTIC,
     EPSILON,
     SEED,
     baselines,
@@ -56,14 +58,6 @@ PRODUCTION = [
     "qb_vs_team_diff",
     "qb_change_diff",
 ]
-
-
-def logistic(c=1.0):
-    return make_pipeline(
-        SimpleImputer(strategy="median"),
-        StandardScaler(),
-        LogisticRegression(C=c, max_iter=1000),
-    )
 
 
 def configurations(optional_boosters=False):
@@ -244,7 +238,7 @@ def paired_loss_intervals(predictions):
     y = wide.index.get_level_values("home_win").to_numpy()[:, None]
     p = wide.clip(EPSILON, 1 - EPSILON)
     loss = -(y * np.log(p) + (1 - y) * np.log1p(-p))
-    delta = loss.sub(loss.moneyline_no_vig, axis=0)
+    delta = loss.sub(loss.moneyline_no_vig, axis=0).drop(columns=sorted(DETERMINISTIC))
     rng = np.random.default_rng(SEED)
     totals = np.zeros((2000, len(delta.columns)))
     counts = np.zeros(2000)
@@ -266,15 +260,15 @@ def paired_loss_intervals(predictions):
 
 
 def summarize(predictions):
-    def score(group):
-        return metrics(group.home_win, group.probability)
-
     groups = ["season", "game_type", "pick_side", "pick_vs_spread", "confidence_bin"]
     summary = {}
     for name, model in predictions.groupby("model"):
+        def score(group):
+            return metrics(group.home_win, group.probability, deterministic=name in DETERMINISTIC)
+
         summary[name] = {
             "overall": score(model),
-            "reliability": reliability(model.home_win, model.probability),
+            "reliability": [] if name in DETERMINISTIC else reliability(model.home_win, model.probability),
             "breakdowns": {
                 key: {
                     str(value): score(group)
@@ -438,7 +432,7 @@ def main(args):
         ),
         "versions": versions,
         "seed": SEED,
-        "evaluation": "confirmatory"
+        "evaluation": "reserved-period benchmark"
         if args.holdout
         else "retrospective development benchmark",
         "snapshots_sha256": snapshots,
